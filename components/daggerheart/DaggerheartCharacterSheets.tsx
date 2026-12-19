@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { CampaignLootPicker } from "@/components/daggerheart/CampaignLootPicker";
+import { isLootCard, lootItem, lootOwner, type LootPack } from "@/lib/daggerheart/campaignLoot";
 import { DaggerheartCompendiumPicker, compendiumEntryDetails } from "@/components/daggerheart/DaggerheartCompendiumPicker";
 import {
   compendiumDefinitionRevision,
@@ -213,6 +215,7 @@ type Props = {
   currentUserId: string;
   isDm: boolean;
   mode?: "play" | "manager";
+  lootPack?: LootPack | null;
 };
 
 const inputClass =
@@ -1003,6 +1006,7 @@ export function DaggerheartCharacterSheets({
   currentUserId,
   isDm,
   mode = "play",
+  lootPack,
 }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [roster, setRoster] = useState<RosterRow[]>([]);
@@ -3073,6 +3077,22 @@ export function DaggerheartCharacterSheets({
           <p className="rounded-xl border border-[#55303d] bg-black/20 px-3 py-2 text-sm text-[#d8bbc3]">
             {message}
           </p>
+        )}
+        {isDm && mode === "manager" && lootPack !== undefined && (
+          <CampaignLootPicker
+            initialPack={lootPack}
+            draft={draft}
+            party={characters}
+            saving={saving}
+            onAdd={(card) => {
+              if (!draft.id || !draft.player_id || saving || lootOwner(card, draft, characters)) return;
+              patch({ inventory: [...draft.inventory, lootItem(card)] });
+            }}
+            onUndo={(card) => {
+              if (saving || !lootOwner(card, draft, characters)?.pending) return;
+              patch({ inventory: draft.inventory.filter((item) => !isLootCard(item, card)) });
+            }}
+          />
         )}
         {!draft.id && canEdit && !advancedCreation && (
           <>
