@@ -6,6 +6,7 @@ import {
   WorkspaceLink,
 } from "@/components/campaigns/CampaignWorkspace";
 import { requireCampaignMembership } from "@/lib/campaigns/requireCampaignMembership";
+import { parseLootPack } from "@/lib/daggerheart/campaignLoot";
 
 export const metadata: Metadata = { title: "Character Manager" };
 
@@ -17,6 +18,9 @@ export default async function Page() {
   if (access.membership.role !== "dm") {
     redirect("/campaigns/barovia/characters");
   }
+
+  // Only the authorized manager receives the unpublished cards.
+  const lootPack = parseLootPack(process.env.BAROVIA_GM_LOOT_PACK);
 
   return (
     <CampaignWorkspace
@@ -42,6 +46,7 @@ export default async function Page() {
         currentUserId={access.userId}
         isDm
         mode="manager"
+        lootPack={lootPack}
       />
     </CampaignWorkspace>
   );
